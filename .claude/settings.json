@@ -1,0 +1,27 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "for d in .agents/skills/*/; do [ -d \"$d\" ] && ln -sfn \"../../$d\" \".claude/skills/$(basename \"$d\")\"; done 2>/dev/null || true",
+            "async": true
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run ruff check . >&2 && uv run ruff format --check . >&2",
+            "statusMessage": "ruff で lint/format を点検中",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}

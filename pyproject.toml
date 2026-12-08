@@ -27,3 +27,35 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["ezsign_cli.py"]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+target-version = "py310"
+# ruff 0.17 は Markdown 内のコードブロックも対象にする。
+# ドキュメントの断片コードまで lint されると邪魔なので除外する。
+extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+# ノーコンフィグだとruffのバージョン更新で有効ルールが勝手に増えるので明示的に固定する。
+select = [
+    "E",   # pycodestyle error
+    "W",   # pycodestyle warning
+    "F",   # pyflakes
+    "I",   # isort (import順)
+    "UP",  # pyupgrade
+    "B",   # bugbear (ありがちなバグ)
+    "BLE", # 素のexcept Exception検出。意図的な箇所はnoqaで理由を残す運用
+    "SIM", # 冗長な書き方の指摘
+    "RUF", # ruff固有 (未使用noqaの検出RUF100を含む)
+    "EXE", # shebangと実行権限の整合
+]
+ignore = [
+    "E501",   # 行長はフォーマッタに任せる。日本語のメッセージ文字列は分割できない
+    "RUF001", # 日本語文中の全角括弧を「紛らわしい文字」として誤検出するだけ
+    "RUF002",
+    "RUF003",
+]
