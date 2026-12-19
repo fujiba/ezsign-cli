@@ -16,7 +16,7 @@ ISO14443-4 の I-Block チェイニングはリーダーのドライバ側が面
 使い方:
     python ezsign_cli.py list-readers
     python ezsign_cli.py write --image photo.jpg --device 4.2 --colors 4 --reader ACR125
-    python ezsign_cli.py write --image photo.jpg --device 2.9 --colors 4 --no-flip-h
+    python ezsign_cli.py write --image photo.jpg --device 2.9 --colors 4
 """
 
 from __future__ import annotations
@@ -56,7 +56,7 @@ class DeviceProfile:
     transmit_height: int  # 同 高さ
     logical_width: int  # 人が見る向きでの幅(px)
     logical_height: int  # 同 高さ
-    needs_cw_rotate: bool  # 論理画像を時計回り90度回転してから送信するか (2.9inch)
+    needs_ccw_rotate: bool  # 論理画像を反時計回り90度回転してから送信するか (2.9inch)
 
 
 DEVICES = {
@@ -66,7 +66,7 @@ DEVICES = {
         transmit_height=296,
         logical_width=296,
         logical_height=128,
-        needs_cw_rotate=True,
+        needs_ccw_rotate=True,
     ),
     "4.2": DeviceProfile(
         name="4.2-inch",
@@ -74,7 +74,7 @@ DEVICES = {
         transmit_height=300,
         logical_width=400,
         logical_height=300,
-        needs_cw_rotate=False,
+        needs_ccw_rotate=False,
     ),
 }
 
@@ -110,7 +110,9 @@ def load_and_index_image(
         img = ImageOps.fit(img, (lw, lh), Image.LANCZOS)
     elif fit == "contain":
         canvas = Image.new("RGB", (lw, lh), (255, 255, 255))
-        img.thumbnail((lw, lh), Image.LANCZOS)
+        # thumbnail()は縮小しかしないので、パネルより小さい画像が小さいまま残る。
+        # contain()は拡大・縮小どちらも縦横比を保って枠に収める。
+        img = ImageOps.contain(img, (lw, lh), Image.LANCZOS)
         ox = (lw - img.width) // 2
         oy = (lh - img.height) // 2
         canvas.paste(img, (ox, oy))
@@ -136,17 +138,18 @@ def load_and_index_image(
     if flip_h:
         logical = [list(reversed(row)) for row in logical]
 
-    if not dev.needs_cw_rotate:
+    if not dev.needs_ccw_rotate:
         return logical  # 論理==送信 (4.2inch)
 
-    # 2.9inch: 論理(lw=296,lh=128) → 送信(tw=128,th=296), 時計回り90度回転
-    # txX = lh-1-y ; txY = x   (§5.8)
+    # 2.9inch: 論理(lw=296,lh=128) → 送信(tw=128,th=296), 反時計回り90度回転
+    # PROTOCOL.md §5.8 の時計回り90度だと実機で純正アプリと天地が180度逆になるため、
+    # 反時計回り90度 (tx = y ; ty = lw-1-x) にしている。
     tw, th = dev.transmit_width, dev.transmit_height
     transmit = [[0] * tw for _ in range(th)]
     for y in range(lh):
         for x in range(lw):
-            tx = lh - 1 - y
-            ty = x
+            tx = y
+            ty = lw - 1 - x
             transmit[ty][tx] = logical[y][x]
     return transmit
 
@@ -270,6 +273,14 @@ class EzSignWriter:
         i = 0
         while i + 1 < len(resp):
             tag, length = resp[i], resp[i + 1]
+            if i + 2 + length > len(resp):
+                # 宣言長が残りバイトを超える=壊れたTLV。切り詰めた値を正常値として見せない。
+                print(
+                    f"[warn] GET INFO: tag=0x{tag:02X} の長さ({length})がレスポンス残り"
+                    f"({len(resp) - i - 2}B)を超えている。以降のTLVは解析しない。",
+                    file=sys.stderr,
+                )
+                break
             val = resp[i + 2 : i + 2 + length]
             tlv[tag] = bytes(val)
             i += 2 + length
@@ -379,8 +390,10 @@ class EzSignWriter:
 
                 if consecutive_failures >= max_consecutive_failures:
                     if poll_count >= 2 or (time.time() - start) >= 3.0:
+                        # 6985以外の失敗(カードが離れた等)とも区別できないので、完了は断定しない。
                         print(
-                            "[done] 画面更新完了 (描画完了に伴うカードのスリープ/電源断を検知)"
+                            "[done?] 画面更新はおそらく完了 (ポーリングが連続失敗。カードの"
+                            "スリープ/電源断と推定)。実際の画面を目視確認して。"
                         )
                     else:
                         print(
@@ -546,7 +559,9 @@ def main(argv=None):
     except EzSignError as e:
         print(f"[error] {e}", file=sys.stderr)
         return 1
-    except Exception as e:  # pyscard等が投げる生の例外を拾って落ち着いて終わる
+    # NFC経路でpyscardが投げる生の例外は型がリーダ/ドライバ依存で確定できない。
+    # トレースバックで落とさずメッセージだけ出して終わる(-vなら再送出して詳細を見せる)。
+    except Exception as e:  # -vで再送出するのでBLE001は出ない(noqa不要)
         print(f"[error] 想定外のエラー: {e}", file=sys.stderr)
         if getattr(args, "verbose", False):
             raise
