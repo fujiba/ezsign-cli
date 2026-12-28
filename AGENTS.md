@@ -37,8 +37,15 @@ uv run ruff format .
 
 ## テスト
 
-**現状テストは無い。pytestも未導入。** 「テストを流して」と言われたら、無い事実を
-先に伝える。追加するなら `uv add --dev pytest` から。
+`tests/` に pytest のテストがある（画像の読み込み・量子化・回転・パッキング・LZO エンコード）。
+NFC 送信は実機が要るので対象外。
+
+```bash
+uv run pytest            # python-lzo なしだと LZO のテストは skip
+uv run --extra lzo pytest
+```
+
+PR と main への push で `.github/workflows/test.yml` が ruff と pytest を流す。
 
 ## このプロジェクト固有の注意
 
