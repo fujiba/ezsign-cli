@@ -1,5 +1,5 @@
 # Dependabot の設定
-# - 週1回（月曜 9:00 JST）に依存の更新を確認する
+# - 週1回（金曜 18:00 JST、週末のメンテに合わせる）に依存の更新を確認する
 # - minor / patch の更新はエコシステムごとに1本のPRにまとめる（major は個別）
 # - 脆弱性対応の更新もエコシステムごとに1本にまとめる
 # - 公開から7日未満のバージョンは提案しない（乗っ取られたパッケージ対策。脆弱性対応は対象外）
@@ -10,8 +10,8 @@ updates:
       - "/"
     schedule:
       interval: "weekly"
-      day: "monday"
-      time: "09:00"
+      day: "friday"
+      time: "18:00"
       timezone: "Asia/Tokyo"
     cooldown:
       default-days: 7
