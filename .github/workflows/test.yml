@@ -1,0 +1,34 @@
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # pyscard と python-lzo は Linux 向けの wheel がなくソースからビルドするので、
+      # PC/SC と LZO のヘッダ、swig を先に入れる
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libpcsclite-dev liblzo2-dev swig
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Lint
+        run: |
+          uv run --locked ruff check .
+          uv run --locked ruff format --check .
+
+      # NFC 送信は実機が要るので、テストは画像処理と LZO エンコードまで
+      - name: Run tests
+        run: uv run --locked --extra lzo pytest -v

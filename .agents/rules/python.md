@@ -36,5 +36,5 @@ uv run ruff format .
 
 ## テスト
 
-**未導入。** テストファイルもpytestも無い。
-追加するなら `uv add --dev pytest` から。無いものを「流した」と言わない。
+`tests/` に pytest（dev 依存）。`uv run pytest` で流す。
+対象は画像処理と LZO エンコードまでで、NFC 送信は実機でしか確かめられない。
