@@ -20,7 +20,7 @@ ACS ACR1251/1252系のPC/SCリーダー + pyscard で、[PROTOCOL.md](https://gi
 
 ## 構成・実行
 
-uvプロジェクト。`requires-python = ">=3.10"`（手元の .venv は Python 3.13）。
+uvプロジェクト。`requires-python = ">=3.11"`（手元の .venv は Python 3.13）。
 
 ```bash
 uv sync                 # 依存セットアップ

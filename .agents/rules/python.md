@@ -6,7 +6,7 @@ activation:
 
 # Python ルール
 
-uvプロジェクト。`requires-python = ">=3.10"`。実装は `ezsign_cli.py` 1ファイル。
+uvプロジェクト。`requires-python = ">=3.11"`。実装は `ezsign_cli.py` 1ファイル。
 
 ## Lint / Format
 
