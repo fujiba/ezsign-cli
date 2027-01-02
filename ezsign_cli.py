@@ -132,7 +132,8 @@ def load_and_index_image(
         palette=pal_img,
         dither=Image.FLOYDSTEINBERG if dither else Image.NONE,
     )
-    idx = list(quantized.getdata())  # len = lw*lh, row-major, top-left origin
+    # len = lw*lh, row-major, top-left origin
+    idx = list(quantized.get_flattened_data())
     logical = [idx[y * lw : (y + 1) * lw] for y in range(lh)]
 
     if flip_h:
